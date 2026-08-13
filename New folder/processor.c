@@ -571,6 +571,24 @@ void execute(){
             break;
         }
 
+        // Bitwise OR (Variable): x3 = x1 | x2
+        case 66:
+        {
+            registerArray[dest] = registerArray[src1] | registerArray[src2];
+            printf("OR Register: x%d = x%d (%d) | x%d (%d) -> %d\n",
+                   dest, src1, registerArray[src1], src2, registerArray[src2], registerArray[dest]);
+            break;
+        }
+
+        // Bitwise OR (Constant): x3 = x1 | 10
+        case 67:
+        {
+            registerArray[dest] = registerArray[src1] | src2;
+            printf("OR Constant: x%d = x%d (%d) | %d -> %d\n",
+                   dest, src1, registerArray[src1], src2, registerArray[dest]);
+            break;
+        }
+
         // Stack PUSH: PUSH x1
         case 80:
         {

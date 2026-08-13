@@ -415,6 +415,29 @@ void compile(const char *input_filename)
 
         /*
             =================================================
+            BITWISE OR (|)
+            =================================================
+        */
+        if(strchr(line, '|'))
+        {
+            /* x3 = x1 | x2 */
+            if(sscanf(line, " x %d = x %d | x %d ", &dest, &src1, &src2) == 3)
+            {
+                fprintf(programfile, "42 %02X %02X %02X\n", dest, src1, src2);
+                printf("Compiled: %s -> 42 %02X %02X %02X\n", line, dest, src1, src2);
+            }
+            /* x3 = x1 | 10 */
+            else if(sscanf(line, " x %d = x %d | %d ", &dest, &src1, &src2) == 3)
+            {
+                fprintf(programfile, "43 %02X %02X %02X\n", dest, src1, (unsigned char)src2);
+                printf("Compiled: %s -> 43 %02X %02X %02X\n", line, dest, src1, (unsigned char)src2);
+            }
+            currentAddress++;
+            continue;
+        }
+
+        /*
+            =================================================
             STACK OPERATIONS (PUSH / POP)
             =================================================
         */

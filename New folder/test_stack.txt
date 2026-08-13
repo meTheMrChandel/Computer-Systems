@@ -1,0 +1,14 @@
+x1 = 123
+x2 = 240
+
+PUSH x1         % Push 123 to stack (SP becomes 4088)
+PUSH x2         % Push 240 to stack (SP becomes 4084)
+
+POP x3          % Pop last value from stack into x3 (240)
+POP x4          % Pop next value from stack into x4 (123)
+
+x5 = 0
+[x5] = x3       % Store 240 at address 0
+
+x5 = 4
+[x5] = x4       % Store 123 at address 4

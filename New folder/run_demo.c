@@ -2,23 +2,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-void write_data_byte(int val0, int val4) {
+void clear_data_byte() {
     FILE *file = fopen("data.byte", "w");
     if (!file) return;
     for (int i = 0; i < 4096; i += 4) {
-        int out0 = 0, out1 = 0, out2 = 0, out3 = 0;
-        if (i == 0) {
-            out3 = val0 & 0xFF;
-            out2 = (val0 >> 8) & 0xFF;
-            out1 = (val0 >> 16) & 0xFF;
-            out0 = (val0 >> 24) & 0xFF;
-        } else if (i == 4) {
-            out3 = val4 & 0xFF;
-            out2 = (val4 >> 8) & 0xFF;
-            out1 = (val4 >> 16) & 0xFF;
-            out0 = (val4 >> 24) & 0xFF;
-        }
-        fprintf(file, "%02X %02X %02X %02X\n", out0, out1, out2, out3);
+        fprintf(file, "00 00 00 00\n");
     }
     fclose(file);
 }
@@ -43,30 +31,35 @@ int read_val_from_address(int address) {
 
 int main() {
     printf("==================================================\n");
-    printf("        DEMONSTRATING IF-ELSE & LOOP FLOWS        \n");
+    printf("        DEMONSTRATING EXTENDED INSTRUCTIONS       \n");
     printf("==================================================\n\n");
 
-    // --- TEST 1: IF-ELSE (EQUAL) ---
-    printf("Case A: Testing If-Else with equal inputs (5 and 5)\n");
-    write_data_byte(5, 5);
-    system(".\\simulator.exe test_if_else.txt > nul");
-    int res = read_val_from_address(8);
-    printf("-> Result stored at address 8: %d (Expected: 100)\n\n", res);
+    // --- TEST 1: BITWISE AND ---
+    printf("Case A: Testing Bitwise AND (test_and.txt)\n");
+    clear_data_byte();
+    system(".\\simulator.exe test_and.txt > nul");
+    printf("-> Result (15 & 10) at address 0: %d (Expected: 10)\n", read_val_from_address(0));
+    printf("-> Result (15 & 14) at address 4: %d (Expected: 14)\n\n", read_val_from_address(4));
 
-    // --- TEST 2: IF-ELSE (NOT EQUAL) ---
-    printf("Case B: Testing If-Else with non-equal inputs (5 and 10)\n");
-    write_data_byte(5, 10);
-    system(".\\simulator.exe test_if_else.txt > nul");
-    res = read_val_from_address(8);
-    printf("-> Result stored at address 8: %d (Expected: 200)\n\n", res);
+    // --- TEST 2: BITWISE OR ---
+    printf("Case B: Testing Bitwise OR (test_or.txt)\n");
+    clear_data_byte();
+    system(".\\simulator.exe test_or.txt > nul");
+    printf("-> Result (12 | 5) at address 0: %d (Expected: 13)\n", read_val_from_address(0));
+    printf("-> Result (12 | 2) at address 4: %d (Expected: 14)\n\n", read_val_from_address(4));
 
-    // --- TEST 3: LOOP (SUM 1 to N) ---
-    int N = 5;
-    printf("Case C: Testing Loop (Sum from 1 to %d)\n", N);
-    write_data_byte(N, 0);
-    system(".\\simulator.exe test_loop.txt > nul");
-    res = read_val_from_address(4);
-    printf("-> Sum stored at address 4: %d (Expected: 15)\n\n", res);
+    // --- TEST 3: STACK PUSH / POP ---
+    printf("Case C: Testing Stack PUSH/POP (test_stack.txt)\n");
+    clear_data_byte();
+    system(".\\simulator.exe test_stack.txt > nul");
+    printf("-> Pop 1st (240) stored at address 0: %d (Expected: 240)\n", read_val_from_address(0));
+    printf("-> Pop 2nd (123) stored at address 4: %d (Expected: 123)\n\n", read_val_from_address(4));
+
+    // --- TEST 4: SUBROUTINE CALLS ---
+    printf("Case D: Testing Subroutines BL/RET (test_subroutine.txt)\n");
+    clear_data_byte();
+    system(".\\simulator.exe test_subroutine.txt > nul");
+    printf("-> Output at address 0: %d (Expected: 20)\n\n", read_val_from_address(0));
 
     printf("==================================================\n");
     return 0;
