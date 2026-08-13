@@ -210,7 +210,7 @@ void execute(){
         case 9:
         {
             int a = registerArray[src1];
-            int b = (signed char)src2; // Sign extension
+            int b = src2; // Constants are 0 to 255 unsigned
             int result = a + b;
 
             registerArray[dest] = result;
@@ -226,7 +226,7 @@ void execute(){
         case 10:
         {
             int a = registerArray[src1];
-            int b = (signed char)src2; // Sign extension
+            int b = src2; // Constants are 0 to 255 unsigned
             int result = a - b;
 
             registerArray[dest] = result;
@@ -241,16 +241,16 @@ void execute(){
         // Multiply Constant
         case 11:
         {
-            registerArray[dest] = registerArray[src1] * (signed char)src2;
+            registerArray[dest] = registerArray[src1] * src2;
             printf("Multiply Constant: x%d = x%d (%d) * %d -> %d\n",
-                dest, src1, registerArray[src1], (signed char)src2, registerArray[dest]);
+                dest, src1, registerArray[src1], src2, registerArray[dest]);
             break;
         }
 
         // Divide Constant
         case 12:
         {
-            int b = (signed char)src2;
+            int b = src2;
             if(b == 0)
             {
                 printf("Error: Division by zero\n");
@@ -313,7 +313,7 @@ void execute(){
         // Data Movement Constant: x1 = 10
         case 15:
         {
-            registerArray[dest] = (signed char)src1;
+            registerArray[dest] = src1; // Constants are 0 to 255 unsigned
             printf("Move Constant: x%d = %d\n",
                    dest, registerArray[dest]);
             break;

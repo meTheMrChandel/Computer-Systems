@@ -1,0 +1,18 @@
+x1 = 0
+x10 = [x1]     % load first number from address 0
+x2 = 4
+x11 = [x2]     % load second number from address 4
+
+Compare x10, x11
+BNE .else_part
+
+% If body (runs if equal)
+x20 = 100
+BAL .store_result
+
+.else_part
+x20 = 200
+
+.store_result
+x3 = 8
+[x3] = x20     % store result at address 8

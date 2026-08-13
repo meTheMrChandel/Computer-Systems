@@ -1,0 +1,17 @@
+x1 = 0
+x10 = [x1]     % load loop count N from address 0
+
+x20 = 0        % x20 = sum = 0
+x21 = 1        % x21 = i = 1 (loop counter)
+
+.loop
+Compare x21, x10
+BGT .exit_loop % if i > N, exit
+
+x20 = x20 + x21 % sum = sum + i
+x21 = x21 + 1   % i = i + 1
+BAL .loop
+
+.exit_loop
+x2 = 4
+[x2] = x20     % store sum at address 4
