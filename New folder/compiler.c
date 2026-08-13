@@ -392,6 +392,87 @@ void compile(const char *input_filename)
 
         /*
             =================================================
+            BITWISE AND (&)
+            =================================================
+        */
+        if(strchr(line, '&'))
+        {
+            /* x3 = x1 & x2 */
+            if(sscanf(line, " x %d = x %d & x %d ", &dest, &src1, &src2) == 3)
+            {
+                fprintf(programfile, "40 %02X %02X %02X\n", dest, src1, src2);
+                printf("Compiled: %s -> 40 %02X %02X %02X\n", line, dest, src1, src2);
+            }
+            /* x3 = x1 & 10 */
+            else if(sscanf(line, " x %d = x %d & %d ", &dest, &src1, &src2) == 3)
+            {
+                fprintf(programfile, "41 %02X %02X %02X\n", dest, src1, (unsigned char)src2);
+                printf("Compiled: %s -> 41 %02X %02X %02X\n", line, dest, src1, (unsigned char)src2);
+            }
+            currentAddress++;
+            continue;
+        }
+
+        /*
+            =================================================
+            STACK OPERATIONS (PUSH / POP)
+            =================================================
+        */
+        if(strncmp(line, "PUSH", 4) == 0)
+        {
+            if(sscanf(line, " PUSH x %d ", &srcReg) == 1)
+            {
+                fprintf(programfile, "50 %02X 00 00\n", srcReg);
+                printf("Compiled: %s -> 50 %02X 00 00\n", line, srcReg);
+            }
+            currentAddress++;
+            continue;
+        }
+        else if(strncmp(line, "POP", 3) == 0)
+        {
+            if(sscanf(line, " POP x %d ", &dest) == 1)
+            {
+                fprintf(programfile, "51 %02X 00 00\n", dest);
+                printf("Compiled: %s -> 51 %02X 00 00\n", line, dest);
+            }
+            currentAddress++;
+            continue;
+        }
+
+        /*
+            =================================================
+            SUBROUTINE CALL / RETURN (BL / RET)
+            =================================================
+        */
+        if(strncmp(line, "BL", 2) == 0)
+        {
+            if(sscanf(line, " BL %s ", label) == 1)
+            {
+                int target = findLabel(label);
+                if(target == -1)
+                {
+                    printf("Error: Label '%s' not found\n", label);
+                }
+                else
+                {
+                    int offset = target - currentAddress;
+                    fprintf(programfile, "60 00 00 %02X\n", (unsigned char)offset);
+                    printf("Compiled: BL %s -> 60 00 00 %02X\n", label, (unsigned char)offset);
+                }
+            }
+            currentAddress++;
+            continue;
+        }
+        else if(strcmp(line, "RET") == 0)
+        {
+            fprintf(programfile, "61 00 00 00\n");
+            printf("Compiled: RET -> 61 00 00 00\n");
+            currentAddress++;
+            continue;
+        }
+
+        /*
+            =================================================
             DATA MOVEMENT / ASSIGNMENT
             =================================================
         */

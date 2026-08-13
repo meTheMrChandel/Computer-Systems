@@ -1,0 +1,23 @@
+x1 = 15
+x2 = 10
+x3 = x1 & x2    % x3 = 15 & 10 = 10
+
+PUSH x3         % Save 10 to stack (SP becomes 4088)
+x3 = 0          % Clear x3
+
+BL .sub_mul     % Call subroutine to double x2 (x2 = 20)
+
+POP x4          % Restore saved 10 from stack into x4 (SP becomes 4092)
+
+x5 = 0
+[x5] = x2       % Store x2 (20) at address 0
+
+x5 = 4
+[x5] = x4       % Store x4 (10) at address 4
+BAL .exit
+
+.sub_mul
+x2 = x2 * 2
+RET
+
+.exit

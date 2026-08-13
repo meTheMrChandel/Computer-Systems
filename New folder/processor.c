@@ -22,6 +22,7 @@ void reset()
         registerArray[i] = 0;
     }
 
+    registerArray[255] = 4092; // Initialize SP to top of memory
     pc = 0;
     end_of_simulation = 0; // Ensure simulation restarts correctly on reset
     N = 0;
@@ -29,7 +30,7 @@ void reset()
     C = 0;
     V = 0;
 
-    printf("processor reset completed. \n");
+    printf("processor reset completed (SP initialized to 4092). \n");
 } 
 
 void fetch(){
@@ -549,6 +550,93 @@ void execute(){
             int offset = (signed char)src2;
             pc = (pc - 4) + offset * 4;
             printf("BAL: Branching by offset %d\n", offset);
+            break;
+        }
+
+        // Bitwise AND (Variable): x3 = x1 & x2
+        case 64:
+        {
+            registerArray[dest] = registerArray[src1] & registerArray[src2];
+            printf("AND Register: x%d = x%d (%d) & x%d (%d) -> %d\n",
+                   dest, src1, registerArray[src1], src2, registerArray[src2], registerArray[dest]);
+            break;
+        }
+
+        // Bitwise AND (Constant): x3 = x1 & 10
+        case 65:
+        {
+            registerArray[dest] = registerArray[src1] & src2;
+            printf("AND Constant: x%d = x%d (%d) & %d -> %d\n",
+                   dest, src1, registerArray[src1], src2, registerArray[dest]);
+            break;
+        }
+
+        // Stack PUSH: PUSH x1
+        case 80:
+        {
+            int reg_val = registerArray[dest]; // Register containing value is stored in dest field
+            registerArray[255] -= 4; // Decrement Stack Pointer (SP)
+            int sp = registerArray[255];
+            
+            // Check boundary
+            if (sp < 0 || sp > 4095) {
+                printf("Error: Stack Overflow (SP: %d)\n", sp);
+                end_of_simulation = 1;
+                break;
+            }
+
+            data[sp]     = (reg_val >> 24) & 0xFF;
+            data[sp + 1] = (reg_val >> 16) & 0xFF;
+            data[sp + 2] = (reg_val >> 8) & 0xFF;
+            data[sp + 3] = reg_val & 0xFF;
+
+            printf("PUSH: Stored x%d (%d) to stack address %d (SP: %d)\n",
+                   dest, reg_val, sp, sp);
+            break;
+        }
+
+        // Stack POP: POP x1
+        case 81:
+        {
+            int sp = registerArray[255];
+            
+            // Check boundary
+            if (sp < 0 || sp > 4095) {
+                printf("Error: Stack Underflow (SP: %d)\n", sp);
+                end_of_simulation = 1;
+                break;
+            }
+
+            unsigned int val = 0;
+            val |= ((unsigned int)data[sp]) << 24;
+            val |= ((unsigned int)data[sp + 1]) << 16;
+            val |= ((unsigned int)data[sp + 2]) << 8;
+            val |= ((unsigned int)data[sp + 3]);
+
+            registerArray[dest] = (int)val;
+            registerArray[255] += 4; // Increment Stack Pointer (SP)
+
+            printf("POP: Loaded %d from stack address %d to register x%d (New SP: %d)\n",
+                   registerArray[dest], sp, dest, registerArray[255]);
+            break;
+        }
+
+        // Subroutine Call (Branch with Link): BL .label
+        case 96:
+        {
+            int offset = (signed char)src2;
+            registerArray[30] = pc; // Store return address (LR) in x30
+            pc = (pc - 4) + offset * 4;
+            printf("BL: Calling subroutine. Saved return address %d in LR (x30). Branching by offset %d\n",
+                   registerArray[30], offset);
+            break;
+        }
+
+        // Subroutine Return: RET
+        case 97:
+        {
+            pc = registerArray[30]; // Set PC to return address (LR)
+            printf("RET: Returning from subroutine to address %d\n", pc);
             break;
         }
 
