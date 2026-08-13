@@ -1,0 +1,45 @@
+% Load matrix elements
+x0 = 0
+x10 = [x0]  % m00
+x0 = 4
+x11 = [x0]  % m01
+x0 = 8
+x12 = [x0]  % m02
+x0 = 12
+x13 = [x0]  % m10
+x0 = 16
+x14 = [x0]  % m11
+x0 = 20
+x15 = [x0]  % m12
+x0 = 24
+x16 = [x0]  % m20
+x0 = 28
+x17 = [x0]  % m21
+x0 = 32
+x18 = [x0]  % m22
+
+% Term 1: m00 * (m11*m22 - m12*m21)
+x20 = x14 * x18
+x21 = x15 * x17
+x22 = x20 - x21
+x23 = x10 * x22
+
+% Term 2: m01 * (m10*m22 - m12*m20)
+x24 = x13 * x18
+x25 = x15 * x16
+x26 = x24 - x25
+x27 = x11 * x26
+
+% Term 3: m02 * (m10*m21 - m11*m20)
+x28 = x13 * x17
+x29 = x14 * x16
+x30 = x28 - x29
+x31 = x12 * x30
+
+% Det = Term 1 - Term 2 + Term 3
+x32 = x23 - x27
+x33 = x32 + x31
+
+% Store result at address 36
+x0 = 36
+[x0] = x33

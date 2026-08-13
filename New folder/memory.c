@@ -1,71 +1,112 @@
-#include<stdio.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include "memory.h"
-#include<stdlib.h>
+
 unsigned char instruction[256];
-unsigned char data[256];
+unsigned char data[4096];
 
-void initialize(){
+void initialize()
+{
     FILE *file;
+    unsigned int value; // Changed to unsigned int to parse hex correctly
     int i = 0;
-    int value;
 
-    file = fopen("program.byte","r");
+    /* Clear memory */
+    for(int j = 0; j < 256; j++)
+    {
+        instruction[j] = 0;
+    }
 
-    if(file == NULL){
-        printf("No program.byte file found");
+    for(int j = 0; j < 4096; j++)
+    {
+        data[j] = 0;
+    }
+
+    /* Load program.byte */
+    file = fopen("program.byte", "r");
+
+    if(file == NULL)
+    {
+        printf("No program.byte file found\n");
         return;
     }
 
-    while(fscanf(file, "%d", &value) == 1 && i < 256){
+    while(fscanf(file, "%x", &value) == 1 && i < 256)
+    {
+        if(value > 255)
+        {
+            printf("Invalid instruction byte: %02X at index %d\n", value, i);
+            fclose(file);
+            return;
+        }
+
         instruction[i] = (unsigned char)value;
         i++;
     }
 
     fclose(file);
 
-    printf("Program loaded sucessfully\n");
+    printf("Program loaded successfully (%d bytes)\n", i);
 
-    i = 0;
+
+    /* Load data.byte */
     file = fopen("data.byte", "r");
 
-    if(file == NULL){
-        printf("Not able to open data file");
+    if(file == NULL)
+    {
+        printf("No data.byte file found\n");
         return;
     }
 
-    while(fscanf(file, "%d", &value) == 1 && i < 256){
-    if(value < 0){
-        printf("Negative values are not allowed range is from 0 to 255");
-        exit(0);
-    }
-    data[i] = (unsigned char)value;
-    i++;
-    }
- 
-    fclose(file);5
+    i = 0;
 
-    printf("initialised the memory\n");
+    while(fscanf(file, "%x", &value) == 1 && i < 4096)
+    {
+        if(value > 255)
+        {
+            printf("Invalid data byte: %02X at index %d\n", value, i);
+            fclose(file);
+            return;
+        }
 
+        data[i] = (unsigned char)value;
+        i++;
+    }
+
+    fclose(file);
+
+    printf("Initialized the memory (%d bytes)\n", i);
 }
 
-void finalize(){
 
-    FILE *datafile;
+void finalize()
+{
+    FILE *file;
 
-    datafile = fopen("data.byte", "w");
+    file = fopen("data.byte", "w");
 
-    if(datafile == NULL){
-        printf("Not able to open data.byte file \n");
+    if(file == NULL)
+    {
+        printf("Unable to open data.byte file\n");
         return;
     }
 
-    for(int i = 0; i < 256; i++){
+    /*
+       Data memory is byte addressable.
+       Four bytes are written on each line in hexadecimal.
+    */
 
-        fprintf(datafile, "%d\n", data[i]);
+    for(int i = 0; i < 4096; i += 4)
+    {
+        fprintf(file,
+                "%02X %02X %02X %02X\n",
+                data[i],
+                data[i + 1],
+                data[i + 2],
+                data[i + 3]);
     }
 
-    fclose(datafile);
+    fclose(file);
 
-    printf("Saved to Memory. \n");
-
+    printf("Saved to Memory (hex format).\n");
 }

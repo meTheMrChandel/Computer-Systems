@@ -1,0 +1,36 @@
+x0 = 0
+x4 = [x0]     % x4 = N
+x1 = 2        % start index i = 2
+
+.loop
+x15 = x1 - x4
+BEQ .exit     % exit if i == N
+
+% Load input elements x[i], x[i-1], x[i-2]
+x5 = x1 * 4
+x5 = x5 + 4   % address of x[i]
+x10 = [x5]    % x[i]
+
+x6 = x5 - 4
+x11 = [x6]    % x[i-1]
+
+x6 = x5 - 8
+x12 = [x6]    % x[i-2]
+
+% Weights w = [1, 2, 3]
+x20 = x10 * 1
+x21 = x11 * 2
+x22 = x12 * 3
+
+x30 = x20 + x21
+x30 = x30 + x22
+
+% Output starts at 16 (0x10)
+x7 = x1 * 4
+x7 = x7 + 16
+[x7] = x30
+
+x1 = x1 + 1   % increment i
+BAL .loop
+
+.exit
