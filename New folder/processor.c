@@ -3,6 +3,7 @@
 #include "memory.h"
 
 int registerArray[256];
+int vectorRegisterArray[32][8];
 
 int pc;
 int opcode;
@@ -20,6 +21,12 @@ void reset()
 {   
     for(int i = 0; i < 256; i++){
         registerArray[i] = 0;
+    }
+
+    for(int i = 0; i < 32; i++){
+        for(int j = 0; j < 8; j++){
+            vectorRegisterArray[i][j] = 0;
+        }
     }
 
     pc = 0;
@@ -549,6 +556,184 @@ void execute(){
             int offset = (signed char)src2;
             pc = (pc - 4) + offset * 4;
             printf("BAL: Branching by offset %d\n", offset);
+            break;
+        }
+
+        // Vector Add
+        case 0x21:
+        {
+            int is_src2_scalar = (src1 & 0x80) != 0;
+            int actual_src1 = src1 & 0x7F;
+            if (is_src2_scalar) {
+                int scalar_val = registerArray[src2];
+                for(int i = 0; i < 8; i++) {
+                    vectorRegisterArray[dest][i] = vectorRegisterArray[actual_src1][i] + scalar_val;
+                }
+                printf("Vector Add Scalar: v%d = v%d + x%d (%d)\n", dest, actual_src1, src2, scalar_val);
+            } else {
+                for(int i = 0; i < 8; i++) {
+                    vectorRegisterArray[dest][i] = vectorRegisterArray[actual_src1][i] + vectorRegisterArray[src2][i];
+                }
+                printf("Vector Add Vector: v%d = v%d + v%d\n", dest, actual_src1, src2);
+            }
+            break;
+        }
+
+        case 0x29:
+        {
+            int val = (signed char)src2;
+            for(int i = 0; i < 8; i++) {
+                vectorRegisterArray[dest][i] = vectorRegisterArray[src1][i] + val;
+            }
+            printf("Vector Add Constant: v%d = v%d + %d\n", dest, src1, val);
+            break;
+        }
+
+        // Vector Subtract
+        case 0x22:
+        {
+            int is_src2_scalar = (src1 & 0x80) != 0;
+            int actual_src1 = src1 & 0x7F;
+            if (is_src2_scalar) {
+                int scalar_val = registerArray[src2];
+                for(int i = 0; i < 8; i++) {
+                    vectorRegisterArray[dest][i] = vectorRegisterArray[actual_src1][i] - scalar_val;
+                }
+                printf("Vector Sub Scalar: v%d = v%d - x%d (%d)\n", dest, actual_src1, src2, scalar_val);
+            } else {
+                for(int i = 0; i < 8; i++) {
+                    vectorRegisterArray[dest][i] = vectorRegisterArray[actual_src1][i] - vectorRegisterArray[src2][i];
+                }
+                printf("Vector Sub Vector: v%d = v%d - v%d\n", dest, actual_src1, src2);
+            }
+            break;
+        }
+
+        case 0x2A:
+        {
+            int val = (signed char)src2;
+            for(int i = 0; i < 8; i++) {
+                vectorRegisterArray[dest][i] = vectorRegisterArray[src1][i] - val;
+            }
+            printf("Vector Sub Constant: v%d = v%d - %d\n", dest, src1, val);
+            break;
+        }
+
+        // Vector Multiply
+        case 0x23:
+        {
+            int is_src2_scalar = (src1 & 0x80) != 0;
+            int actual_src1 = src1 & 0x7F;
+            if (is_src2_scalar) {
+                int scalar_val = registerArray[src2];
+                for(int i = 0; i < 8; i++) {
+                    vectorRegisterArray[dest][i] = vectorRegisterArray[actual_src1][i] * scalar_val;
+                }
+                printf("Vector Mul Scalar: v%d = v%d * x%d (%d)\n", dest, actual_src1, src2, scalar_val);
+            } else {
+                for(int i = 0; i < 8; i++) {
+                    vectorRegisterArray[dest][i] = vectorRegisterArray[actual_src1][i] * vectorRegisterArray[src2][i];
+                }
+                printf("Vector Mul Vector: v%d = v%d * v%d\n", dest, actual_src1, src2);
+            }
+            break;
+        }
+
+        case 0x2B:
+        {
+            int val = (signed char)src2;
+            for(int i = 0; i < 8; i++) {
+                vectorRegisterArray[dest][i] = vectorRegisterArray[src1][i] * val;
+            }
+            printf("Vector Mul Constant: v%d = v%d * %d\n", dest, src1, val);
+            break;
+        }
+
+        // Vector Memory Read Variable
+        case 0x25:
+        {
+            int address = registerArray[src1];
+            printf("Vector Memory Read Variable: v%d = [x%d] (start address = %d)\n", dest, src1, address);
+            for(int i = 0; i < 8; i++) {
+                int curr_address = address + i * 4;
+                if(curr_address < 0 || curr_address > 4095 - 3) {
+                    printf("Error: Vector Memory read address out of bounds: %d\n", curr_address);
+                    end_of_simulation = 1;
+                    break;
+                }
+                unsigned int value = 0;
+                value |= ((unsigned int)data[curr_address]) << 24;
+                value |= ((unsigned int)data[curr_address + 1]) << 16;
+                value |= ((unsigned int)data[curr_address + 2]) << 8;
+                value |= ((unsigned int)data[curr_address + 3]);
+                vectorRegisterArray[dest][i] = (int)value;
+            }
+            registerArray[src1] = address + 32;
+            break;
+        }
+
+        // Vector Memory Read Constant
+        case 0x2C:
+        {
+            int address = src1;
+            printf("Vector Memory Read Constant: v%d = [%d]\n", dest, address);
+            for(int i = 0; i < 8; i++) {
+                int curr_address = address + i * 4;
+                if(curr_address < 0 || curr_address > 4095 - 3) {
+                    printf("Error: Vector Memory read address out of bounds: %d\n", curr_address);
+                    end_of_simulation = 1;
+                    break;
+                }
+                unsigned int value = 0;
+                value |= ((unsigned int)data[curr_address]) << 24;
+                value |= ((unsigned int)data[curr_address + 1]) << 16;
+                value |= ((unsigned int)data[curr_address + 2]) << 8;
+                value |= ((unsigned int)data[curr_address + 3]);
+                vectorRegisterArray[dest][i] = (int)value;
+            }
+            break;
+        }
+
+        // Vector Memory Write Variable
+        case 0x26:
+        {
+            int address = registerArray[src1];
+            printf("Vector Memory Write Variable: [x%d] = v%d (start address = %d)\n", src1, dest, address);
+            for(int i = 0; i < 8; i++) {
+                int curr_address = address + i * 4;
+                if(curr_address < 0 || curr_address > 4095 - 3) {
+                    printf("Error: Vector Memory write address out of bounds: %d\n", curr_address);
+                    end_of_simulation = 1;
+                    break;
+                }
+                unsigned int value = (unsigned int)vectorRegisterArray[dest][i];
+                data[curr_address]     = (value >> 24) & 0xFF;
+                data[curr_address + 1] = (value >> 16) & 0xFF;
+                data[curr_address + 2] = (value >> 8) & 0xFF;
+                data[curr_address + 3] = value & 0xFF;
+            }
+            registerArray[src1] = address + 32;
+            break;
+        }
+
+        // Vector Memory Write Constant
+        case 0x2E:
+        {
+            int address = src1;
+            printf("Vector Memory Write Constant: [%d] = v%d\n", address, dest);
+            for(int i = 0; i < 8; i++) {
+                int curr_address = address + i * 4;
+                if(curr_address < 0 || curr_address > 4095 - 3) {
+                    printf("Error: Vector Memory write address out of bounds: %d\n", curr_address);
+                    end_of_simulation = 1;
+                    break;
+                }
+                unsigned int value = (unsigned int)vectorRegisterArray[dest][i];
+                data[curr_address]     = (value >> 24) & 0xFF;
+                data[curr_address + 1] = (value >> 16) & 0xFF;
+                data[curr_address + 2] = (value >> 8) & 0xFF;
+                data[curr_address + 3] = value & 0xFF;
+            }
             break;
         }
 

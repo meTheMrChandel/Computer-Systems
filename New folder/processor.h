@@ -9,6 +9,7 @@ extern int src1;
 extern int src2;
 
 extern int end_of_simulation;
+extern int vectorRegisterArray[32][8];
 
 
 

@@ -1,18 +1,26 @@
-x1 = 0        % index
-x2 = 0        % sum
-x3 = 0
-x4 = [x3]     % load size N from address 0
+x0 = 0
+x1 = [x0]         % x1 = N
+x2 = 0            % loop counter (number of elements processed)
+x3 = 4            % address for Array A
+
+% Calculate start address of Array B: x4 = 4 + 4 * N
+x10 = x1 * 4      % 4 * N
+x4 = x10 + 4      % x4 = 4 + 4 * N (start address of B)
+
+% Calculate start address of Result: x5 = 4 + 8 * N
+x11 = x1 * 8      % 8 * N
+x5 = x11 + 4      % x5 = 4 + 8 * N (start address of Result)
 
 .loop
-x15 = x1 - x4 % compare index and N
-BEQ .exit     % exit loop if index == N
+x15 = x2 - x1     % Compare index with N
+BEQ .exit         % Exit if index == N
 
-x3 = x3 + 4   % increment address
-x6 = [x3]     % load element
-x2 = x2 + x6  % sum = sum + element
-x1 = x1 + 1   % increment index
+v1 = [x3]         % Load 8 elements of A (updates x3 to x3 + 32)
+v2 = [x4]         % Load 8 elements of B (updates x4 to x4 + 32)
+v3 = v1 + v2      % Vector addition
+[x5] = v3         % Store 8 elements of Result (updates x5 to x5 + 32)
+
+x2 = x2 + 8       % Increment index by 8
 BAL .loop
 
 .exit
-x3 = x3 + 4   % address of final result
-[x3] = x2     % Store final sum

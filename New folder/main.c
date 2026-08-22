@@ -24,19 +24,47 @@ void setup_test_data(int test) {
         data[19] = 1; // m11
         data[35] = 1; // m22
     } else if (test == 4) {
-        printf("Setting up data.byte for Test 4: Runtime Sum (N=3, array=[5,12,8])...\n");
-        data[3] = 3;  // N
-        data[7] = 5;
-        data[11] = 12;
-        data[15] = 8;
+        printf("Setting up data.byte for Test 4: Vector Array Add (N=16)...\n");
+        data[3] = 16;  // N
+        // Array A starts at index 4 (address 16..67)
+        for (int i = 0; i < 16; i++) {
+            int val = i + 1;
+            int addr = 4 + i * 4;
+            data[addr]     = (val >> 24) & 0xFF;
+            data[addr + 1] = (val >> 16) & 0xFF;
+            data[addr + 2] = (val >> 8) & 0xFF;
+            data[addr + 3] = val & 0xFF;
+        }
+        // Array B starts at index 68 (address 68..131)
+        for (int i = 0; i < 16; i++) {
+            int val = (i + 1) * 10;
+            int addr = 68 + i * 4;
+            data[addr]     = (val >> 24) & 0xFF;
+            data[addr + 1] = (val >> 16) & 0xFF;
+            data[addr + 2] = (val >> 8) & 0xFF;
+            data[addr + 3] = val & 0xFF;
+        }
     } else if (test == 5) {
-        printf("Setting up data.byte for Test 5: FIR Filter (N=5, array=[2,3,5,7,11])...\n");
-        data[3] = 5;  // N
-        data[7] = 2;
-        data[11] = 3;
-        data[15] = 5;
-        data[19] = 7;
-        data[23] = 11;
+        printf("Setting up data.byte for Test 5: Vector FIR Filter (N=16)...\n");
+        data[3] = 16;  // N
+        // Weights (address 4..35)
+        int weights[8] = {1, 2, 3, 4, 1, 2, 3, 4};
+        for (int i = 0; i < 8; i++) {
+            int addr = 4 + i * 4;
+            data[addr]     = (weights[i] >> 24) & 0xFF;
+            data[addr + 1] = (weights[i] >> 16) & 0xFF;
+            data[addr + 2] = (weights[i] >> 8) & 0xFF;
+            data[addr + 3] = weights[i] & 0xFF;
+        }
+        // Input array starts at address 36 (address 36..99)
+        for (int i = 0; i < 16; i++) {
+            int val = i + 1;
+            int addr = 36 + i * 4;
+            data[addr]     = (val >> 24) & 0xFF;
+            data[addr + 1] = (val >> 16) & 0xFF;
+            data[addr + 2] = (val >> 8) & 0xFF;
+            data[addr + 3] = val & 0xFF;
+        }
     }
 
     // Write initial data.byte to disk so initialize() can load it
@@ -63,8 +91,8 @@ int main(int argc, char **argv){
         printf("1. Run Test 1: Sum of N numbers (fixed at compile time)\n");
         printf("2. Run Test 2: Multiply two complex numbers\n");
         printf("3. Run Test 3: Find determinant of 3x3 matrix\n");
-        printf("4. Run Test 4: Sum of N numbers (N given at run time)\n");
-        printf("5. Run Test 5: FIR Filter response\n");
+        printf("4. Run Test 4: Vector Array Add (N given at run time)\n");
+        printf("5. Run Test 5: Vector FIR Filter response\n");
         printf("6. Run custom assembly file (input.txt)\n");
         printf("7. Exit\n");
         printf("Enter choice (1-7): ");
@@ -119,36 +147,39 @@ int main(int argc, char **argv){
     finalize();
 
     // Nicely print output values to screen based on the chosen test case
-    // if (test_choice >= 1 && test_choice <= 5) {
-    //     printf("\n==================================================\n");
-    //     printf("                 Execution Result                  \n");
-    //     printf("==================================================\n");
-    //     if (test_choice == 1) {
-    //         unsigned int val = ((unsigned int)data[0] << 24) | ((unsigned int)data[1] << 16) | ((unsigned int)data[2] << 8) | data[3];
-    //         printf("Sum stored at address 0: %d\n", (int)val);
-    //     } else if (test_choice == 2) {
-    //         unsigned int real_val = ((unsigned int)data[16] << 24) | ((unsigned int)data[17] << 16) | ((unsigned int)data[18] << 8) | data[19];
-    //         unsigned int imag_val = ((unsigned int)data[20] << 24) | ((unsigned int)data[21] << 16) | ((unsigned int)data[22] << 8) | data[23];
-    //         printf("Real Part stored at address 16: %d\n", (int)real_val);
-    //         printf("Imaginary Part stored at address 20: %d\n", (int)imag_val);
-    //         printf("Complex Output: %d + %di\n", (int)real_val, (int)imag_val);
-    //     } else if (test_choice == 3) {
-    //         unsigned int val = ((unsigned int)data[36] << 24) | ((unsigned int)data[37] << 16) | ((unsigned int)data[38] << 8) | data[39];
-    //         printf("Determinant stored at address 36: %d\n", (int)val);
-    //     } else if (test_choice == 4) {
-    //         unsigned int val = ((unsigned int)data[16] << 24) | ((unsigned int)data[17] << 16) | ((unsigned int)data[18] << 8) | data[19];
-    //         printf("Sum of array elements stored at address 16: %d\n", (int)val);
-    //     } else if (test_choice == 5) {
-    //         unsigned int y2 = ((unsigned int)data[24] << 24) | ((unsigned int)data[25] << 16) | ((unsigned int)data[26] << 8) | data[27];
-    //         unsigned int y3 = ((unsigned int)data[28] << 24) | ((unsigned int)data[29] << 16) | ((unsigned int)data[30] << 8) | data[31];
-    //         unsigned int y4 = ((unsigned int)data[32] << 24) | ((unsigned int)data[33] << 16) | ((unsigned int)data[34] << 8) | data[35];
-    //         printf("FIR Outputs starting at address 24 (0x18):\n");
-    //         printf("y[2] (addr 24): %d\n", (int)y2);
-    //         printf("y[3] (addr 28): %d\n", (int)y3);
-    //         printf("y[4] (addr 32): %d\n", (int)y4);
-    //     }
-    //     printf("==================================================\n\n");
-    // }
+    if (test_choice >= 1 && test_choice <= 5) {
+        printf("\n==================================================\n");
+        printf("                 Execution Result                  \n");
+        printf("==================================================\n");
+        if (test_choice == 1) {
+            unsigned int val = ((unsigned int)data[0] << 24) | ((unsigned int)data[1] << 16) | ((unsigned int)data[2] << 8) | data[3];
+            printf("Sum stored at address 0: %d\n", (int)val);
+        } else if (test_choice == 2) {
+            unsigned int real_val = ((unsigned int)data[16] << 24) | ((unsigned int)data[17] << 16) | ((unsigned int)data[18] << 8) | data[19];
+            unsigned int imag_val = ((unsigned int)data[20] << 24) | ((unsigned int)data[21] << 16) | ((unsigned int)data[22] << 8) | data[23];
+            printf("Real Part stored at address 16: %d\n", (int)real_val);
+            printf("Imaginary Part stored at address 20: %d\n", (int)imag_val);
+            printf("Complex Output: %d + %di\n", (int)real_val, (int)imag_val);
+        } else if (test_choice == 3) {
+            unsigned int val = ((unsigned int)data[36] << 24) | ((unsigned int)data[37] << 16) | ((unsigned int)data[38] << 8) | data[39];
+            printf("Determinant stored at address 36: %d\n", (int)val);
+        } else if (test_choice == 4) {
+            printf("Vector Array Add Result (starting at address 132):\n");
+            for (int i = 0; i < 16; i++) {
+                int addr = 132 + i * 4;
+                unsigned int val = ((unsigned int)data[addr] << 24) | ((unsigned int)data[addr+1] << 16) | ((unsigned int)data[addr+2] << 8) | data[addr+3];
+                printf("Result[%d] (addr %d): %d\n", i, addr, (int)val);
+            }
+        } else if (test_choice == 5) {
+            printf("Vector FIR Filter Result (starting at address 256):\n");
+            for (int i = 0; i < 8; i++) {
+                int addr = 256 + i * 4;
+                unsigned int val = ((unsigned int)data[addr] << 24) | ((unsigned int)data[addr+1] << 16) | ((unsigned int)data[addr+2] << 8) | data[addr+3];
+                printf("Output[%d] (addr %d): %d\n", i, addr, (int)val);
+            }
+        }
+        printf("==================================================\n\n");
+    }
 
     return 0;
 }

@@ -223,6 +223,44 @@ void compile(const char *input_filename)
 
         /*
             =================================================
+            VECTOR MEMORY READ & WRITE
+            =================================================
+        */
+        /* v1 = [x2] */
+        if(sscanf(line, " v %d = [ x %d ] ", &dest, &src1) == 2)
+        {
+            fprintf(programfile, "25 %02X %02X 00\n", dest, src1);
+            printf("Compiled: %s -> 25 %02X %02X 00\n", line, dest, src1);
+            currentAddress++;
+            continue;
+        }
+        /* v1 = [32] */
+        else if(sscanf(line, " v %d = [ %d ] ", &dest, &address) == 2)
+        {
+            fprintf(programfile, "2C %02X %02X 00\n", dest, address);
+            printf("Compiled: %s -> 2C %02X %02X 00\n", line, dest, address);
+            currentAddress++;
+            continue;
+        }
+        /* [x2] = v1 */
+        else if(sscanf(line, " [ x %d ] = v %d ", &addressReg, &srcReg) == 2)
+        {
+            fprintf(programfile, "26 %02X %02X 00\n", srcReg, addressReg);
+            printf("Compiled: %s -> 26 %02X %02X 00\n", line, srcReg, addressReg);
+            currentAddress++;
+            continue;
+        }
+        /* [32] = v1 */
+        else if(sscanf(line, " [ %d ] = v %d ", &address, &srcReg) == 2)
+        {
+            fprintf(programfile, "2E %02X %02X 00\n", srcReg, address);
+            printf("Compiled: %s -> 2E %02X %02X 00\n", line, srcReg, address);
+            currentAddress++;
+            continue;
+        }
+
+        /*
+            =================================================
             MEMORY READ (Bracket / Legacy)
             =================================================
         */
@@ -289,8 +327,26 @@ void compile(const char *input_filename)
         */
         if(strchr(line, '+'))
         {
+            /* v3 = v1 + v2 */
+            if(sscanf(line, " v %d = v %d + v %d ", &dest, &src1, &src2) == 3)
+            {
+                fprintf(programfile, "21 %02X %02X %02X\n", dest, src1, src2);
+                printf("Compiled: %s -> 21 %02X %02X %02X\n", line, dest, src1, src2);
+            }
+            /* v3 = v1 + x2 */
+            else if(sscanf(line, " v %d = v %d + x %d ", &dest, &src1, &src2) == 3)
+            {
+                fprintf(programfile, "21 %02X %02X %02X\n", dest, src1 | 0x80, src2);
+                printf("Compiled: %s -> 21 %02X %02X %02X\n", line, dest, src1 | 0x80, src2);
+            }
+            /* v3 = v1 + 20 */
+            else if(sscanf(line, " v %d = v %d + %d ", &dest, &src1, &src2) == 3)
+            {
+                fprintf(programfile, "29 %02X %02X %02X\n", dest, src1, (unsigned char)src2);
+                printf("Compiled: %s -> 29 %02X %02X %02X\n", line, dest, src1, (unsigned char)src2);
+            }
             /* x3 = x1 + x2 */
-            if(sscanf(line, " x %d = x %d + x %d ", &dest, &src1, &src2) == 3)
+            else if(sscanf(line, " x %d = x %d + x %d ", &dest, &src1, &src2) == 3)
             {
                 fprintf(programfile, "01 %02X %02X %02X\n", dest, src1, src2);
                 printf("Compiled: %s -> 01 %02X %02X %02X\n", line, dest, src1, src2);
@@ -312,8 +368,26 @@ void compile(const char *input_filename)
         */
         if(strchr(line, '-'))
         {
+            /* v3 = v1 - v2 */
+            if(sscanf(line, " v %d = v %d - v %d ", &dest, &src1, &src2) == 3)
+            {
+                fprintf(programfile, "22 %02X %02X %02X\n", dest, src1, src2);
+                printf("Compiled: %s -> 22 %02X %02X %02X\n", line, dest, src1, src2);
+            }
+            /* v3 = v1 - x2 */
+            else if(sscanf(line, " v %d = v %d - x %d ", &dest, &src1, &src2) == 3)
+            {
+                fprintf(programfile, "22 %02X %02X %02X\n", dest, src1 | 0x80, src2);
+                printf("Compiled: %s -> 22 %02X %02X %02X\n", line, dest, src1 | 0x80, src2);
+            }
+            /* v3 = v1 - 20 */
+            else if(sscanf(line, " v %d = v %d - %d ", &dest, &src1, &src2) == 3)
+            {
+                fprintf(programfile, "2A %02X %02X %02X\n", dest, src1, (unsigned char)src2);
+                printf("Compiled: %s -> 2A %02X %02X %02X\n", line, dest, src1, (unsigned char)src2);
+            }
             /* x3 = x1 - x2 */
-            if(sscanf(line, " x %d = x %d - x %d ", &dest, &src1, &src2) == 3)
+            else if(sscanf(line, " x %d = x %d - x %d ", &dest, &src1, &src2) == 3)
             {
                 fprintf(programfile, "02 %02X %02X %02X\n", dest, src1, src2);
                 printf("Compiled: %s -> 02 %02X %02X %02X\n", line, dest, src1, src2);
@@ -335,8 +409,26 @@ void compile(const char *input_filename)
         */
         if(strchr(line, '*'))
         {
+            /* v3 = v1 * v2 */
+            if(sscanf(line, " v %d = v %d * v %d ", &dest, &src1, &src2) == 3)
+            {
+                fprintf(programfile, "23 %02X %02X %02X\n", dest, src1, src2);
+                printf("Compiled: %s -> 23 %02X %02X %02X\n", line, dest, src1, src2);
+            }
+            /* v3 = v1 * x2 */
+            else if(sscanf(line, " v %d = v %d * x %d ", &dest, &src1, &src2) == 3)
+            {
+                fprintf(programfile, "23 %02X %02X %02X\n", dest, src1 | 0x80, src2);
+                printf("Compiled: %s -> 23 %02X %02X %02X\n", line, dest, src1 | 0x80, src2);
+            }
+            /* v3 = v1 * 20 */
+            else if(sscanf(line, " v %d = v %d * %d ", &dest, &src1, &src2) == 3)
+            {
+                fprintf(programfile, "2B %02X %02X %02X\n", dest, src1, (unsigned char)src2);
+                printf("Compiled: %s -> 2B %02X %02X %02X\n", line, dest, src1, (unsigned char)src2);
+            }
             /* x3 = x1 * x2 */
-            if(sscanf(line, " x %d = x %d * x %d ", &dest, &src1, &src2) == 3)
+            else if(sscanf(line, " x %d = x %d * x %d ", &dest, &src1, &src2) == 3)
             {
                 fprintf(programfile, "03 %02X %02X %02X\n", dest, src1, src2);
                 printf("Compiled: %s -> 03 %02X %02X %02X\n", line, dest, src1, src2);
